@@ -1,4 +1,5 @@
 #include "utils.hpp"
+#include "SerialPort.hpp"
 #include "kinematics.hpp"
 #include <iostream>
 
@@ -35,6 +36,12 @@ int main(void){
         w << 2,3,54;
         auto S_double = SkewMatrix<double>(w);
         auto S_float  = SkewMatrix<float>(w.cast<float>());
-        std::cout<<"Cloud wanna check if the these are same "<<S_double<<" and "<<S_float;
+        std::cout<<"Cloud wanna check if the these are same "<<S_double<<" and "<<S_float<<std::endl;
+
+        SerialPort port = SerialPort("/dev/ttyACM0",115'200);
+        port.send("$Hello");
+
+        std::string response = port.receive();
+        std::cout<<"The stm32 receieved ..." << response<<std::endl;
         return 0;
 }

@@ -26,6 +26,7 @@ set(SOURCES
     src/se3.cpp
     src/so3.cpp
     src/kinematics.cpp
+    coms/SerialPort.cpp
 )
 
 # ─── Main executable ─────────────────────────────────────────────────────────

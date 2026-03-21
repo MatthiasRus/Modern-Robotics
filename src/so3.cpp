@@ -1,15 +1,5 @@
 #include "so3.hpp"
-
-Matrix3d SkewMatrix(const Vector3d &w){
-    Matrix3d skewMatrix;
-    skewMatrix<< 0, -w[2] , w[1],
-                w[2] , 0,  -w[0],
-               -w[1] ,w[0], 0 ;
-    
-    return skewMatrix;
-
-};
-
+ 
 Vector3d Velocity(const Vector3d &w, const Vector3d &q){
 
     Vector3d  v  =  -w.cross(q);

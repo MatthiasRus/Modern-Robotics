@@ -15,7 +15,16 @@ using Matrix3d  =  Eigen::Matrix3d;
 #define ZERO3            Eigen::Matrix3d::Zero()
 #define ZERO4            Eigen::Matrix4d::Zero()
 
-Matrix3d SkewMatrix(const Vector3d& w);
+template<typename Scalar>
+
+Eigen::Matrix<Scalar,3,3> SkewMatrix(const Eigen::Matrix<Scalar, 3,1> &w){
+    Eigen::Matrix<Scalar,3,3> S;
+    S<<         0, -w[2] , w[1],
+                w[2] , 0,  -w[0],
+               -w[1] ,w[0], 0 ;
+   return S; 
+};
+
 Vector3d Velocity(const Vector3d& w, const Vector3d& q);
 
 
@@ -32,7 +41,7 @@ struct RevoluteJoint : JointBase {
     Matrix4d ScrewMatrix() const override {
         
         Matrix4d  S = ZERO4;
-        Matrix3d  W = SkewMatrix(omega);
+        Matrix3d  W = SkewMatrix<double>(omega);
         Vector3d  V = Velocity(omega,q);
         S.block<3,3>(0,0)   =     W;
         S.block<3,1>(0,3)   =     V;
@@ -44,6 +53,7 @@ struct RevoluteJoint : JointBase {
 
 struct PrismaticJoint : JointBase{
     Vector3d v;
+
     Matrix4d ScrewMatrix() const override {
         // w is 0 
         Matrix4d S = ZERO4;
@@ -64,5 +74,13 @@ struct RobotArm{
         joints.push_back(std::move(joint));  // lval -> rval  reciprocal(const) rih
     };
 
-};
+    // Delete copy
+    RobotArm(const RobotArm&) = delete;
+    RobotArm& operator=(const RobotArm&) = delete;
 
+    //Allow moving
+    RobotArm(RobotArm&&) = default;
+    RobotArm& operator=(RobotArm&&) = default;
+
+    RobotArm() = default;
+};

@@ -30,5 +30,11 @@ int main(void){
         
         Eigen::MatrixXd Jacobian = JacobianSpace(robot.joints,thetas);
         std::cout<<"The Jacobian Matrix resulted ....\n"<<Jacobian<<std::endl;
+
+        Vector3d w;
+        w << 2,3,54;
+        auto S_double = SkewMatrix<double>(w);
+        auto S_float  = SkewMatrix<float>(w.cast<float>());
+        std::cout<<"Cloud wanna check if the these are same "<<S_double<<" and "<<S_float;
         return 0;
 }

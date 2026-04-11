@@ -17,8 +17,7 @@ int main(void){
         M.block<1,4>(3,0) = LowerRow;
 
         std::vector<double>  thetas = {0, 0, 0, 0,0};
-        RobotArm robot;
-        robot.M = M;
+        RobotArm robot{M};
         
         robot.addRevoluteJoint({0, 0, 1},{0, 0, 0.073});
         robot.addRevoluteJoint({0, 1, 0},{0, 0, 0.095});

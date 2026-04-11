@@ -14,15 +14,29 @@ SerialPort::SerialPort(const std::string& port, int baud) {
     tcgetattr(fd_, &options);           // get current settings
     cfsetispeed(&options, B115200);     // input baud
     cfsetospeed(&options, B115200);     // output baud
-    options.c_cflag |= (CLOCAL | CREAD);
+    options.c_cflag |= (CLOCAL | CREAD); // ain't got modem
     options.c_cflag &= ~PARENB;        // no parity
     options.c_cflag &= ~CSTOPB;        // 1 stop bit
     options.c_cflag &= ~CSIZE;
     options.c_cflag |= CS8;            // 8 bits
     options.c_cc[VMIN]  = 0;    // minimum bytes to return
     options.c_cc[VTIME] = 10;   // timeout in deciseconds (1 second)
-    tcsetattr(fd_, TCSANOW, &options); // apply settings
+    tcsetattr(fd_, TCSANOW, &options); // apply settings immediately
 };
+SerialPort::SerialPort(SerialPort&& other) noexcept : fd_(other.fd_){
+    other.fd_ = -1;
+}
+
+SerialPort& SerialPort::operator=(SerialPort&& other) noexcept {
+
+    if (this != &other){
+        if (fd_ >= 0) close(fd_);
+        fd_ = other.fd_;
+        other.fd_ = -1;
+    }
+
+    return *this;
+} 
 
 SerialPort::~SerialPort() {
     if(fd_ >= 0) close(fd_);

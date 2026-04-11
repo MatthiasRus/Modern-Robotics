@@ -64,14 +64,16 @@ struct PrismaticJoint : JointBase{
 
 struct RobotArm{
     std::vector<std::unique_ptr<JointBase>> joints;
-    Matrix4d M; 
+    Matrix4d M = IDENTITY4; 
+
+    RobotArm(Matrix4d home) : M(std::move(home)){};
 
     void addRevoluteJoint(Vector3d omega, Vector3d q){
         auto joint = std::make_unique<RevoluteJoint>();
         joint->omega = omega;
         joint->q = q;
         joint->type = 'R';
-        joints.push_back(std::move(joint));  // lval -> rval  reciprocal(const) rih
+        joints.push_back(std::move(joint));  // lval -> rval  
     };
 
     // Delete copy

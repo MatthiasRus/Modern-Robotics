@@ -3,6 +3,9 @@
 
 
 class SerialPort {
+private:
+    int fd_ = -1; //file descriptor
+    std::string port_;
 
 public: 
     SerialPort(const std::string& port, int baud);
@@ -17,9 +20,7 @@ public:
     SerialPort& operator= (const SerialPort&)= delete;
 
     // Allow move
-    SerialPort(SerialPort&&);
+    SerialPort(SerialPort&& other) noexcept;
+    SerialPort& operator=(SerialPort&& other) noexcept;
 
-private:
-    int fd_; //file descriptor
-    std::string port_;
 };

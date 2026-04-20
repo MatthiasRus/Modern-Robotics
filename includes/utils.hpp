@@ -73,7 +73,7 @@ struct RobotArm{
         joint->omega = omega;
         joint->q = q;
         joint->type = 'R';
-        joints.push_back(std::move(joint));  // lval -> rval  
+        joints.push_back(std::move(joint));    
     };
 
     // Delete copy

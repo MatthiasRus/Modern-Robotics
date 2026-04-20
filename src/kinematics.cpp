@@ -2,7 +2,7 @@
 #include "se3.hpp"
 #include "so3.hpp"
 
-Matrix4d SpaceTransformation(const std::vector<Matrix4d> &Screws, const std::vector<double> &thetas){
+Matrix4d HomogeneousTransformation(const std::vector<Matrix4d> &Screws, const std::vector<double> &thetas){
     Matrix4d T = IDENTITY4;
 
     for (size_t i{0} ; i < thetas.size();i++){
@@ -11,6 +11,7 @@ Matrix4d SpaceTransformation(const std::vector<Matrix4d> &Screws, const std::vec
 
 return T;
 }
+
 
 Matrix6d AdjointMatrix(const Matrix4d &T){
     Vector3d P = T.block<3,1>(0,3);
@@ -48,11 +49,40 @@ Eigen::MatrixXd JacobianSpace(const std::vector<std::unique_ptr<JointBase>> &joi
         return JacobianMatrix;
 }
 
-Matrix4d FK(const RobotArm &robot, const std::vector<double> &thetas){
+Eigen::MatrixXd JacobianBody(const std::vector<std::unique_ptr<JointBase>> &joints, const std::vector<double> &thetas){
+    Matrix4d T = IDENTITY4;
+    std::vector<Matrix4d> Screws = ScrewAxis(joints);
+    int n = thetas.size();
+    Eigen::MatrixXd JacobianMatrix(6,n);
+
+    for(int i{n - 1}; i>=0; i--){
+        Vector3d w = skewToVector(Screws[i].block<3,3>(0,0));
+        Vector3d v = Screws[i].block<3,1>(0,3);
+        Vector6d twist;
+        twist<<w,v;
+
+        JacobianMatrix.block<6,1>(0,i) = AdjointMatrix(T) * twist;
+        T *= MatrixExp6(Screws[i], -1 * thetas[i]);
+    }
+
+    return JacobianMatrix;
+}
+
+Matrix4d FKBody(const RobotArm &robot, const std::vector<double> &thetas){
     Matrix4d ForwardKinematics;
     std::vector<Matrix4d> Screws = ScrewAxis(robot.joints);
-    Matrix4d T = SpaceTransformation(Screws, thetas);
+    Matrix4d T = HomogeneousTransformation(Screws, thetas);
+    ForwardKinematics = robot.M * T;
+    return ForwardKinematics;
+}
+
+Matrix4d FKSpace(const RobotArm &robot, const std::vector<double> &thetas){
+    Matrix4d ForwardKinematics;
+    std::vector<Matrix4d> Screws = ScrewAxis(robot.joints);
+    Matrix4d T = HomogeneousTransformation(Screws, thetas);
     ForwardKinematics = T * robot.M;
     return ForwardKinematics;
 }
+
+
 

@@ -5,6 +5,8 @@
 #include <memory>
 #include <utility>
 #include <iostream>
+#include <limits>
+
 using Vector6d  =  Eigen::Matrix<double,6,1>;
 using Matrix6d  =  Eigen::Matrix<double,6,6>;
 using Vector3d  =  Eigen::Matrix<double,3,1>;
@@ -14,6 +16,7 @@ using Matrix3d  =  Eigen::Matrix3d;
 #define IDENTITY4        Eigen::Matrix4d::Identity()
 #define ZERO3            Eigen::Matrix3d::Zero()
 #define ZERO4            Eigen::Matrix4d::Zero()
+#define epsilon          std::numeric_limits<double>::epsilon() 
 
 template<typename Scalar>
 

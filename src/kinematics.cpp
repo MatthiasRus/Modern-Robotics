@@ -68,7 +68,7 @@ Eigen::MatrixXd JacobianBody(const std::vector<std::unique_ptr<JointBase>> &join
     return JacobianMatrix;
 }
 
-Matrix4d FKBody(const RobotArm &robot, const std::vector<double> &thetas){
+Matrix4d FKBody(const std::vector<double> &thetas){
     Matrix4d ForwardKinematics;
     std::vector<Matrix4d> Screws = ScrewAxis(robot.joints);
     Matrix4d T = HomogeneousTransformation(Screws, thetas);
@@ -85,4 +85,6 @@ Matrix4d FKSpace(const RobotArm &robot, const std::vector<double> &thetas){
 }
 
 
+std::pair<Eigen::VectorXd, bool> IKBody(const RobotArm &robot, const Matrix4d &T,const std::vector<double> &jointState, const double ew, const double ev){
 
+}

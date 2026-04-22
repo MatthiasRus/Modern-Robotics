@@ -21,12 +21,20 @@ Vector3d PositionVector(const Matrix3d &skewMatrix, const double theta,const Vec
 }
 
 
-Matrix3d MatrixLog(const Matrix3d &rotationMatrix, const double theta){
-    // if (theta == 0.0){
-    //     return 1;
-    // }
-    Matrix3d  RotT = RotationInverse(rotationMatrix);
-    Matrix3d  skewMatrix = (rotationMatrix - RotT) *(1.0 / (2.0 * std::sin(theta)));
+Matrix3d MatrixLogR(const Matrix3d &R, const double theta){
+    if (theta <= epsilon) return Matrix3d::Identity();
+
+    double thetaDeg = (theta * 180.0) / M_PI;
+
+    if (175.0 <= thetaDeg && thetaDeg <= 185.0){
+        Vector3d col;
+        col<<R(0,2), R(1,2), R(2,2) + 1;
+        col *= 1.0 * std::sqrt(2*(1+R(2,2)));
+        return SkewMatrix(col);
+        
+    }
+    Matrix3d  RotT = RotationInverse(R);
+    Matrix3d  skewMatrix = (R - RotT) *(1.0 / (2.0 * std::sin(theta)));
     return skewMatrix; 
 }
 
@@ -47,4 +55,24 @@ Matrix4d MatrixExp6(const Matrix4d &S, const double theta){
 
     return Exp6;
 
+}
+
+Matrix4d MatrixLogT(const Matrix4d &T){
+        Matrix3d R = T.block<3,3>(0,0);
+        Vector3d P = T.block<3,1>(0,3);
+        const double traceR = R(0,0) + R(1,1) + R(2,2);
+        const double theta = std::acos((traceR - 1) / 2.0);
+        
+        if (theta <= epsilon) return ZERO4;
+        Matrix3d skewMatrix = MatrixLogR(R, theta);
+        
+        Matrix3d I = Matrix3d::Identity(); 
+        Matrix3d GInv = (1.0 / theta) * I - 0.5 * skewMatrix +((1.0/ theta) - 0.5 * (1.0 / std::tan(theta/2.0)))*(skewMatrix * skewMatrix) ;
+
+        Vector3d vel = GInv * P;
+        Matrix4d Screw;
+        Screw.block<3,3>(0,0) = skewMatrix;
+        Screw.block<3,1>(0,3) = vel;
+
+        return Screw; 
 }

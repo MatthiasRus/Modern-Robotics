@@ -2,7 +2,7 @@
 #include "se3.hpp"
 #include "so3.hpp"
 
-Matrix4d HomogeneousTransformation(const std::vector<Matrix4d> &Screws, const std::vector<double> &thetas){
+Matrix4d HomogeneousTransformation(const std::vector<Matrix4d> &Screws, const Eigen::VectorXd &thetas){
     Matrix4d T = IDENTITY4;
 
     for (size_t i{0} ; i < thetas.size();i++){
@@ -28,7 +28,7 @@ Matrix6d AdjointMatrix(const Matrix4d &T){
     return adj;
 }
 
-Eigen::MatrixXd JacobianSpace(const std::vector<std::unique_ptr<JointBase>> &joints, const std::vector<double> &thetas){
+Eigen::MatrixXd JacobianSpace(const std::vector<std::unique_ptr<JointBase>> &joints, const Eigen::VectorXd &thetas){
     Matrix4d T = IDENTITY4;
     std::vector<Matrix4d> Screws = ScrewAxis(joints);
     size_t n = thetas.size();
@@ -49,7 +49,7 @@ Eigen::MatrixXd JacobianSpace(const std::vector<std::unique_ptr<JointBase>> &joi
         return JacobianMatrix;
 }
 
-Eigen::MatrixXd JacobianBody(const std::vector<std::unique_ptr<JointBase>> &joints, const std::vector<double> &thetas){
+Eigen::MatrixXd JacobianBody(const std::vector<std::unique_ptr<JointBase>> &joints, const Eigen::VectorXd &thetas){
     Matrix4d T = IDENTITY4;
     std::vector<Matrix4d> Screws = ScrewAxis(joints);
     int n = thetas.size();
@@ -68,7 +68,7 @@ Eigen::MatrixXd JacobianBody(const std::vector<std::unique_ptr<JointBase>> &join
     return JacobianMatrix;
 }
 
-Matrix4d FKBody(const std::vector<double> &thetas){
+Matrix4d FKBody(const RobotArm &robot, const Eigen::VectorXd &thetas){
     Matrix4d ForwardKinematics;
     std::vector<Matrix4d> Screws = ScrewAxis(robot.joints);
     Matrix4d T = HomogeneousTransformation(Screws, thetas);
@@ -76,7 +76,7 @@ Matrix4d FKBody(const std::vector<double> &thetas){
     return ForwardKinematics;
 }
 
-Matrix4d FKSpace(const RobotArm &robot, const std::vector<double> &thetas){
+Matrix4d FKSpace( const RobotArm &robot, const Eigen::VectorXd &thetas){
     Matrix4d ForwardKinematics;
     std::vector<Matrix4d> Screws = ScrewAxis(robot.joints);
     Matrix4d T = HomogeneousTransformation(Screws, thetas);
@@ -86,5 +86,39 @@ Matrix4d FKSpace(const RobotArm &robot, const std::vector<double> &thetas){
 
 
 std::pair<Eigen::VectorXd, bool> IKBody(const RobotArm &robot, const Matrix4d &T,const std::vector<double> &jointState, const double ew, const double ev){
+    Eigen::VectorXd JS = Eigen::VectorXd::Map(jointState.data(), jointState.size());
+    const int MAX_ITERATION = 1'000'000;
+    int safetyCounter = 0;
 
+    double wb = 1'000.0 , wv = 1'000.0;
+
+   
+
+    while((wb > ew || wv > ev) && (++safetyCounter < MAX_ITERATION)){
+        Eigen::MatrixXd J = JacobianBody(robot.joints, JS);
+        Matrix4d FK = FKBody(robot, JS); // FK is Tsb we need T^-1sb
+        FK = TransformInverse(FK);
+        Matrix4d error = FK * T;
+        Matrix4d Screw = MatrixLogT(error);
+        Vector3d vel = Screw.block<3,1>(0,3);
+        Vector3d omega = skewToVector(Screw.block<3,3>(0,0));
+
+        wb = omega.norm();
+        wv = vel.norm();
+        Vector6d Vd;
+        Vd.block<3,1>(0,0) = omega;
+        Vd.block<3,1>(3,0) = vel;
+
+        Eigen::JacobiSVD<Eigen::MatrixXd> svd(J, Eigen::ComputeThinU | Eigen::ComputeThinV);
+        Eigen::MatrixXd JPinv = svd.solve(Eigen::MatrixXd::Identity(J.rows() ,J.rows()));
+
+        JS += JPinv * Vd;
+
+        
+    }
+    std::pair<Eigen::VectorXd, bool> IKResult;
+    bool success = (safetyCounter < MAX_ITERATION);
+    IKResult = {JS, success};
+
+    return IKResult;
 }

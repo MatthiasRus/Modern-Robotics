@@ -21,7 +21,8 @@ int main(void){
         M.block<3,1>(0,3) = P;
         M.block<1,4>(3,0) = LowerRow;
 
-        std::vector<double>  thetas = {0.6732, -0.5184, 0.7802, -1.0961, 0.0};
+        Eigen::VectorXd  thetas;
+        thetas << 0.6732, -0.5184, 0.7802, -1.0961, 0.0;
         RobotArm robot{M};
         
         robot.addRevoluteJoint({0, 0, 1},{0, 0, 0});

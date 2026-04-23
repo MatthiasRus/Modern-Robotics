@@ -11,6 +11,14 @@ Matrix3d RotationInverse(const Matrix3d &rotationMatrix){
     return rotationMatrix.transpose();
 }
 
+Matrix4d TransformInverse(const Matrix4d &TMatrix){
+    Matrix4d TInv = IDENTITY4; 
+    // T^{-1} = [R^T, -R^T * p]
+    TInv.block<3,3>(0,0) = RotationInverse(TMatrix.block<3,3>(0,0));
+    TInv.block<3,1>(0,3) = -1*RotationInverse(TMatrix.block<3,3>(0,0)) * TMatrix.block<3,1>(0,3);
+    return TInv;
+}
+
 Vector3d PositionVector(const Matrix3d &skewMatrix, const double theta,const Vector3d &Velocity){
     
     Matrix3d Identity = Matrix3d::Identity();

@@ -6,3 +6,4 @@ Eigen::MatrixXd JacobianSpace(const std::vector<std::unique_ptr<JointBase>> &joi
 Eigen::MatrixXd JacobianBody(const std::vector<std::unique_ptr<JointBase>> &joints, const Eigen::VectorXd &thetas);
 Matrix4d FKSpace(const RobotArm &robot, const Eigen::VectorXd &thetas);
 Matrix4d FKBody(const RobotArm &robot, const Eigen::VectorXd &thetas);
+std::pair<Eigen::VectorXd, bool> IKBody(const RobotArm &robot, const Matrix4d &T,const std::vector<double> &jointState, const double ew, const double ev);

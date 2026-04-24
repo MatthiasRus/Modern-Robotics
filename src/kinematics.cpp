@@ -4,8 +4,9 @@
 
 Matrix4d HomogeneousTransformation(const std::vector<Matrix4d> &Screws, const Eigen::VectorXd &thetas){
     Matrix4d T = IDENTITY4;
+    size_t n = thetas.size();
 
-    for (size_t i{0} ; i < thetas.size();i++){
+    for (size_t i{0} ; i < n;i++){
         T  *= MatrixExp6(Screws[i], thetas[i]);
     }
 
@@ -113,11 +114,11 @@ std::pair<Eigen::VectorXd, bool> IKBody(const RobotArm &robot, const Matrix4d &T
         Eigen::MatrixXd JPinv = svd.solve(Eigen::MatrixXd::Identity(J.rows() ,J.rows()));
 
         JS += JPinv * Vd;
-
         
     }
     std::pair<Eigen::VectorXd, bool> IKResult;
     bool success = (safetyCounter < MAX_ITERATION);
+    
     IKResult = {JS, success};
 
     return IKResult;

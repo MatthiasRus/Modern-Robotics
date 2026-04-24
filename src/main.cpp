@@ -55,7 +55,7 @@ int main(void){
         // M2R.block<3,3>(0,0) = Eigen::MatrixXd::Identity(3,3);
         M2R(0,3) = 2;
         // M2R.block<1,4>(3,0) = LowerRow;
-        double ew = 0.2, ev = 0.2;
+        double ew = 1, ev = 0.5;
         std::vector<double> Js2R = {0, 0};
         RobotArm robot2R(M2R);
      

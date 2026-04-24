@@ -118,8 +118,16 @@ std::pair<Eigen::VectorXd, bool> IKBody(const RobotArm &robot, const Matrix4d &T
     }
     std::pair<Eigen::VectorXd, bool> IKResult;
     bool success = (safetyCounter < MAX_ITERATION);
-    
+
     IKResult = {JS, success};
 
     return IKResult;
+}
+
+Eigen::VectorXd IKVelocity(const RobotArm &robot,const Eigen::VectorXd &Vd, const Eigen::VectorXd &JS){
+    Eigen::MatrixXd J = JacobianBody(robot.joints, JS);
+    Eigen::JacobiSVD<Eigen::MatrixXd> svd(J, Eigen::ComputeThinU | Eigen::ComputeThinV);
+    Eigen::MatrixXd JPinv = svd.solve(Eigen::MatrixXd::Identity(J.rows(), J.rows()));
+
+    return JPinv * Vd;
 }

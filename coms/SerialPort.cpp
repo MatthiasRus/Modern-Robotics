@@ -1,4 +1,4 @@
-#include "SerialPort.hpp"
+#include "modernrobotics/SerialPort.hpp"
 #include <fcntl.h>    // open()
 #include <unistd.h>   // close(), write(), read()
 #include <termios.h>  // serial port configuration
@@ -22,6 +22,7 @@ SerialPort::SerialPort(const std::string& port, int baud) {
     options.c_cc[VMIN]  = 0;    // minimum bytes to return
     options.c_cc[VTIME] = 10;   // timeout in deciseconds (1 second)
     tcsetattr(fd_, TCSANOW, &options); // apply settings immediately
+    (void)baud;
 };
 SerialPort::SerialPort(SerialPort&& other) noexcept : fd_(other.fd_){
     other.fd_ = -1;

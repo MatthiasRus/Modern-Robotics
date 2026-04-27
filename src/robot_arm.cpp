@@ -1,8 +1,7 @@
-#include "kinematics.hpp"
-#include "se3.hpp"
-#include "so3.hpp"
+#include "modernrobotics/robot_arm.hpp"
+#include "modernrobotics/math.hpp"
 
-Matrix4d HomogeneousTransformation(const std::vector<Matrix4d> &Screws, const Eigen::VectorXd &thetas){
+Matrix4d RobotArm::HomogeneousTransformation(const std::vector<Matrix4d> &Screws, const Eigen::VectorXd &thetas)const {
     Matrix4d T = IDENTITY4;
     size_t n = thetas.size();
 
@@ -14,7 +13,7 @@ return T;
 }
 
 
-Matrix6d AdjointMatrix(const Matrix4d &T){
+Matrix6d RobotArm::AdjointMatrix(const Matrix4d &T)const {
     Vector3d P = T.block<3,1>(0,3);
     Matrix3d R = T.block<3,3>(0,0);
 
@@ -28,10 +27,25 @@ Matrix6d AdjointMatrix(const Matrix4d &T){
     
     return adj;
 }
+void RobotArm::addRevoluteJoint(Vector3d w, Vector3d q){
+    auto joint = std::make_unique<RevoluteJoint>();
+    joint->omega = w;
+    joint->q = q;
+    joint->type = 'R';
+    this->joints.push_back(std::move(joint)); 
+   }
 
-Eigen::MatrixXd JacobianSpace(const std::vector<std::unique_ptr<JointBase>> &joints, const Eigen::VectorXd &thetas){
+void RobotArm::addPrismaticJoint(Vector3d v){
+    auto joint = std::make_unique<PrismaticJoint>();
+    joint->v = v;
+    joint->type = 'P';
+    this->joints.push_back(std::move(joint));
+}
+
+
+Eigen::MatrixXd RobotArm::JacobianSpace(const Eigen::VectorXd &thetas)const{
     Matrix4d T = IDENTITY4;
-    std::vector<Matrix4d> Screws = ScrewAxis(joints);
+    std::vector<Matrix4d> Screws = ScrewAxis(this->joints);
     size_t n = thetas.size();
     Eigen::MatrixXd JacobianMatrix(6, n);
     for (size_t i{0} ; i < n; i++){
@@ -40,9 +54,6 @@ Eigen::MatrixXd JacobianSpace(const std::vector<std::unique_ptr<JointBase>> &joi
             Vector6d twist;
             twist<<w,v;
             
-            // std::cout << "Twist " << i << ": " << twist.transpose() << std::endl;
-           
-            // Jacobian Impelemntation this fucntion is doing over what it is intended to do
             JacobianMatrix.block<6,1>(0,i) = AdjointMatrix(T) * twist;
             T  *= MatrixExp6(Screws[i],thetas[i]);
         }
@@ -50,9 +61,9 @@ Eigen::MatrixXd JacobianSpace(const std::vector<std::unique_ptr<JointBase>> &joi
         return JacobianMatrix;
 }
 
-Eigen::MatrixXd JacobianBody(const std::vector<std::unique_ptr<JointBase>> &joints, const Eigen::VectorXd &thetas){
+Eigen::MatrixXd RobotArm::JacobianBody(const Eigen::VectorXd &thetas)const {
     Matrix4d T = IDENTITY4;
-    std::vector<Matrix4d> Screws = ScrewAxis(joints);
+    std::vector<Matrix4d> Screws = ScrewAxis(this->joints);
     int n = thetas.size();
     Eigen::MatrixXd JacobianMatrix(6,n);
 
@@ -69,24 +80,24 @@ Eigen::MatrixXd JacobianBody(const std::vector<std::unique_ptr<JointBase>> &join
     return JacobianMatrix;
 }
 
-Matrix4d FKBody(const RobotArm &robot, const Eigen::VectorXd &thetas){
+Matrix4d RobotArm::FKBody(const Eigen::VectorXd &thetas)const{
     Matrix4d ForwardKinematics;
-    std::vector<Matrix4d> Screws = ScrewAxis(robot.joints);
+    std::vector<Matrix4d> Screws = ScrewAxis(this->joints);
     Matrix4d T = HomogeneousTransformation(Screws, thetas);
-    ForwardKinematics = robot.M * T;
+    ForwardKinematics = this->M_ * T;
     return ForwardKinematics;
 }
 
-Matrix4d FKSpace( const RobotArm &robot, const Eigen::VectorXd &thetas){
+Matrix4d RobotArm::FKSpace(const Eigen::VectorXd &thetas)const {
     Matrix4d ForwardKinematics;
-    std::vector<Matrix4d> Screws = ScrewAxis(robot.joints);
+    std::vector<Matrix4d> Screws = ScrewAxis(this->joints);
     Matrix4d T = HomogeneousTransformation(Screws, thetas);
-    ForwardKinematics = T * robot.M;
+    ForwardKinematics = T * this->M_;
     return ForwardKinematics;
 }
 
 
-std::pair<Eigen::VectorXd, bool> IKBody(const RobotArm &robot, const Matrix4d &T,const std::vector<double> &jointState, const double ew, const double ev){
+std::pair<Eigen::VectorXd, bool> RobotArm::IKBody(const Matrix4d &T,const std::vector<double> &jointState, const double ew, const double ev)const{
     Eigen::VectorXd JS = Eigen::VectorXd::Map(jointState.data(), jointState.size());
     const int MAX_ITERATION = 1'000'000;
     int safetyCounter = 0;
@@ -96,8 +107,8 @@ std::pair<Eigen::VectorXd, bool> IKBody(const RobotArm &robot, const Matrix4d &T
    
 
     while((wb > ew || wv > ev) && (++safetyCounter < MAX_ITERATION)){
-        Eigen::MatrixXd J = JacobianBody(robot.joints, JS);
-        Matrix4d FK = FKBody(robot, JS); // FK is Tsb we need T^-1sb
+        Eigen::MatrixXd J = JacobianBody(JS);
+        Matrix4d FK = FKBody(JS); // FK is Tsb we need T^-1sb
         FK = TransformInverse(FK);
         Matrix4d error = FK * T;
         Matrix4d Screw = MatrixLogT(error);
@@ -124,8 +135,8 @@ std::pair<Eigen::VectorXd, bool> IKBody(const RobotArm &robot, const Matrix4d &T
     return IKResult;
 }
 
-Eigen::VectorXd IKVelocity(const RobotArm &robot,const Eigen::VectorXd &Vd, const Eigen::VectorXd &JS){
-    Eigen::MatrixXd J = JacobianBody(robot.joints, JS);
+Eigen::VectorXd RobotArm::IKVelocity(const Eigen::VectorXd &Vd, const Eigen::VectorXd &JS)const{
+    Eigen::MatrixXd J = JacobianBody(JS);
     Eigen::JacobiSVD<Eigen::MatrixXd> svd(J, Eigen::ComputeThinU | Eigen::ComputeThinV);
     Eigen::MatrixXd JPinv = svd.solve(Eigen::MatrixXd::Identity(J.rows(), J.rows()));
 

@@ -1,5 +1,12 @@
 #pragma once
-#include "utils.hpp"
+#include "types.hpp"
+#include "joints.hpp"
+#include <vector>
+#include <memory>
+
+Vector3d skewToVector(const Matrix3d &skew);
+std::vector<Matrix4d> ScrewAxis(const std::vector<std::unique_ptr<JointBase>> &joints);
+
 Matrix3d RotationMatrix(const Matrix3d &skewMatrix, const double theta);
 Matrix3d RotationInverse(const Matrix3d &rotationMatrix);
 Matrix4d TransformInverse(const Matrix4d &TMatrix);

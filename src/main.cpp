@@ -1,12 +1,14 @@
-#include "utils.hpp"
-#include "SerialPort.hpp"
-#include "kinematics.hpp"
+// #include "modernrobotics/SerialPort.hpp"
+#include "modernrobotics/robot_arm.hpp"
 #include <iostream>
 #include <cmath>
+
 Eigen::VectorXd radToDeg(const Eigen::VectorXd ang){
         Eigen::VectorXd result = ang.unaryExpr([](double x) {return x * 180 / M_PI; });
         return result;
 }
+
+
 int main(void){
         Matrix4d S = IDENTITY4;
 
@@ -33,7 +35,7 @@ int main(void){
         robot.addRevoluteJoint({0, 1, 0},{0.247, 0, 0.35});
         robot.addRevoluteJoint({0, 1, 0},{0.469, 0, 0.35});
         robot.addRevoluteJoint({0, 0, -1},{0.469, 0, 0.35});
-        S = FKSpace(robot, thetas);
+        S = robot.FKSpace(thetas);
         // std::cout<<"The Forward Kinematics resulted ...\n"<<S<<std::endl; 
         // std::cout<<"The Home Configurations is ...\n"<<M<<std::endl;
         
@@ -69,7 +71,7 @@ int main(void){
                 0, 0 ,0 ,1;
         std::pair<Eigen::VectorXd, bool> IKResult;
 
-        IKResult = IKBody(robot2R, Tsd,Js2R, ew, ev);
+        IKResult = robot2R.IKBody(Tsd,Js2R, ew, ev);
         
         if (IKResult.second){
         
@@ -85,7 +87,7 @@ int main(void){
         Eigen::VectorXd Js(2);
         Js << 0, M_PI/6;
 
-        S2Rb = FKBody(robot2R,IKResult.first );
+        S2Rb = robot2R.FKBody(IKResult.first);
         // S2Rs = FKSpace(robot2R, Js);
         // std::cout<<"The Space Forward Kinematics resulted ...\n"<<S2Rs<<std::endl; 
         std::cout<<"The Body Forward Kinematics resulted ...\n"<<S2Rb<<std::endl; 
